@@ -15,7 +15,7 @@
    ══════════════════════════════════════════════════════════ */
 const EMAILJS_PUBLIC_KEY  = 'Ub7Je0PUzpPM_4PwB';   // ← ganti
 const EMAILJS_SERVICE_ID  = 'service_ylgc3vp';   // ← ganti
-const EMAILJS_TEMPLATE_ID = 'template_kpglgkf';  // ← ganti
+const EMAILJS_TEMPLATE_ID = 'template_a6wy0jq';  // ← ganti
 
 /* ══════════════════════════════════════════════════════════
    TRANSLATIONS
