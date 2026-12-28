@@ -650,6 +650,16 @@ nav {
 .turnstile-wrap.is-compact { min-height: 140px; }   /* layar sempit: widget compact 150x140 */
 #cf-turnstile { line-height: 0; }                   /* cegah celah/clip di bawah iframe */
 
+/* Paksa ukuran iframe Cloudflare. Jika widget gagal mengirim ukuran (extension,
+   blokir script, jaringan), iframe tersangkut kecil ~100x22 dan isinya terpotong. */
+#cf-turnstile iframe {
+  display: block; border: 0;
+  width: 300px !important;  height: 65px !important;   /* size: normal  */
+}
+.turnstile-wrap.is-compact #cf-turnstile iframe {
+  width: 150px !important;  height: 140px !important;  /* size: compact */
+}
+
 /* Action row: Submit + WhatsApp */
 .form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .form-actions .btn-submit { flex: 1 1 220px; width: auto; margin-top: 0; }
