@@ -75,10 +75,13 @@
     </ul>
 
     <div class="nav-right">
-      <div class="lang-toggle" onclick="toggleLang()" title="Switch language">
-        <span class="lang-opt" id="langID">🇮🇩</span>
-        <span class="lang-sep"></span>
-        <span class="lang-opt" id="langEN">🇬🇧</span>
+      <div class="lang-toggle" role="group" aria-label="Pilih bahasa / Select language">
+        <button type="button" class="lang-opt" id="langID" onclick="applyTranslations('id')" aria-label="Bahasa Indonesia" title="Bahasa Indonesia">
+          <img src="images/flags/id.svg" alt="" width="26" height="18"/>
+        </button>
+        <button type="button" class="lang-opt" id="langEN" onclick="applyTranslations('en')" aria-label="English" title="English">
+          <img src="images/flags/gb.svg" alt="" width="26" height="18"/>
+        </button>
       </div>
       <button class="nav-cta" onclick="goTo('contact')" data-i18n="nav.cta">Konsultasi Gratis</button>
     </div>
@@ -97,8 +100,8 @@
 
     <a href="#contact"      onclick="event.preventDefault();toggleMenu();goTo('contact')"       data-i18n="nav.cta">Konsultasi Gratis</a>
     <div class="mobile-lang-row">
-      <button id="mobileLangID" onclick="applyTranslations('id')">🇮🇩 Indonesia</button>
-      <button id="mobileLangEN" onclick="applyTranslations('en')">🇬🇧 English</button>
+      <button type="button" id="mobileLangID" onclick="applyTranslations('id')"><img src="images/flags/id.svg" alt="" width="22" height="15"/> Indonesia</button>
+      <button type="button" id="mobileLangEN" onclick="applyTranslations('en')"><img src="images/flags/gb.svg" alt="" width="22" height="15"/> English</button>
     </div>
   </div>
 

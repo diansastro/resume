@@ -241,8 +241,12 @@ function applyTranslations(lang) {
   localStorage.setItem('karsalabs-lang', lang);
 
   /* desktop toggle */
-  document.getElementById('langID').classList.toggle('active', lang === 'id');
-  document.getElementById('langEN').classList.toggle('active', lang === 'en');
+  [['langID','id'],['langEN','en']].forEach(([id, code]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('active', lang === code);
+    el.setAttribute('aria-pressed', String(lang === code));
+  });
 
   /* mobile toggle */
   const mID = document.getElementById('mobileLangID');

@@ -43,7 +43,7 @@ karsalabs/
 | **Footer** | 4-column layout with social links |
 
 ### Bilingual (i18n)
-- **Indonesian 🇮🇩** and **English 🇬🇧** support
+- **Indonesian** and **English** support (flag icons are SVG files in `images/flags/`, no emoji dependency)
 - Toggle button in navbar (`ID | EN`) and mobile drawer
 - ~120 translation keys per language
 - Language preference saved to `localStorage`
