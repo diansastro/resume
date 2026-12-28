@@ -9,7 +9,10 @@
  *   EMAILJS_PUBLIC_KEY    Public key EmailJS
  *   EMAILJS_PRIVATE_KEY   Private key EmailJS (Account → Security → API keys)
  *   TO_EMAIL              Email tujuan, mis. infomaskoding@gmail.com
- *   ALLOWED_ORIGIN        Origin situsmu, mis. https://karsalabs.id
+ *   ALLOWED_ORIGIN        Origin situsmu: skema + domain SAJA (tanpa path), mis.
+ *                         https://karsalabs.id  atau  https://user.github.io
+ *                         Beberapa origin dipisah koma (mis. tambah http://localhost:8000).
+ *                         Path / garis miring di akhir otomatis dibuang.
  *
  * Di EmailJS: Account → Security → aktifkan "Allow EmailJS API for non-browser applications".
  */
@@ -22,8 +25,15 @@ const FIELDS = {            // field yang diizinkan + batas panjang
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
+
+    /* Normalisasi: "https://x.github.io/resume/" → "https://x.github.io" */
+    const allowed = String(env.ALLOWED_ORIGIN || '').split(',')
+      .map(o => { try { return new URL(o.trim()).origin; } catch { return ''; } })
+      .filter(Boolean);
+    const originOk = allowed.includes(origin);
+
     const cors = {
-      'Access-Control-Allow-Origin':  env.ALLOWED_ORIGIN,
+      'Access-Control-Allow-Origin':  originOk ? origin : (allowed[0] || ''),
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Vary': 'Origin',
@@ -31,9 +41,9 @@ export default {
     const reply = (status, body) =>
       new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (request.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors });
     if (request.method !== 'POST')    return reply(405, { ok: false, error: 'method_not_allowed' });
-    if (origin !== env.ALLOWED_ORIGIN) return reply(403, { ok: false, error: 'bad_origin' });
+    if (!originOk)                     return reply(403, { ok: false, error: 'bad_origin' });
 
     let payload;
     try { payload = await request.json(); } catch { return reply(400, { ok: false, error: 'bad_json' }); }

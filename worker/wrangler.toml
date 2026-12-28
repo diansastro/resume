@@ -3,7 +3,7 @@ main = "worker.js"
 compatibility_date = "2025-01-01"
 
 [vars]
-ALLOWED_ORIGIN = "https://diansastro.github.io"      # ← ganti dengan domain situsmu
+ALLOWED_ORIGIN = "https://diansastro.github.io"      # ← skema + domain SAJA, tanpa path (GitHub Pages: https://USER.github.io)
 TO_EMAIL       = "infomaskoding@gmail.com"
 
 # Secrets (jalankan satu per satu, nilai diketik saat diminta):

@@ -30,7 +30,7 @@ const WA_NUMBER = '6282346578773';                 // ← ganti dengan nomor asl
       "YOUR_..." widget disembunyikan (mode development).
    ══════════════════════════════════════════════════════════ */
 const TURNSTILE_SITE_KEY = '0x4AAAAAAHFtPwOeg5AH_ZIO';           // ← ganti
-const API_ENDPOINT       = 'https://karsalabs-contact.diansastro.workers.dev/';  // ← URL Worker, mis. 'https://karsalabs-contact.NAMA.workers.dev'
+const API_ENDPOINT       = 'https://karsalabs-contact.diansastro.workers.dev';  // ← URL Worker, mis. 'https://karsalabs-contact.NAMA.workers.dev'
 
 /* Anti-spam */
 const MIN_FILL_MS = 3000;     // form diisi < 3 detik = kemungkinan bot
@@ -555,7 +555,7 @@ async function handleSubmit(e) {
     successEl.style.display = 'flex';
     document.getElementById('contactForm').reset();
   } catch (err) {
-    console.error('EmailJS error:', err);
+    console.error('Send error:', err);
     errorEl.style.display = 'flex';
   } finally {
     resetTurnstile();   /* token Turnstile hanya berlaku sekali */
