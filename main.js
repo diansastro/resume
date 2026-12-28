@@ -13,9 +13,9 @@
       {{service}}, {{message}}, {{reply_to}}
    4. Isi PUBLIC_KEY, SERVICE_ID, TEMPLATE_ID di bawah ini
    ══════════════════════════════════════════════════════════ */
-const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // ← ganti
-const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // ← ganti
-const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // ← ganti
+const EMAILJS_PUBLIC_KEY  = 'Ub7Je0PUzpPM_4PwB';   // ← ganti
+const EMAILJS_SERVICE_ID  = 'service_ylgc3vp';   // ← ganti
+const EMAILJS_TEMPLATE_ID = 'template_kpglgkf';  // ← ganti
 
 /* ══════════════════════════════════════════════════════════
    TRANSLATIONS
