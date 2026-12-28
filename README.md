@@ -186,3 +186,33 @@ No build tools, no frameworks, no dependencies beyond the two CDN resources abov
 ---
 
 *Built with passion in Indonesia 🇮🇩*
+
+---
+
+## Anti-spam & WhatsApp fallback
+
+- **Honeypot** — hidden field `#f-website`; if filled, the submission is silently dropped (no EmailJS call, no WhatsApp).
+- **Time-trap** — forms submitted in under `MIN_FILL_MS` (3 s) after page load are treated as bots.
+- **Cooldown** — `COOLDOWN_MS` (30 s) between successful sends.
+- **Kirim via WhatsApp** — opens `wa.me/<WA_NUMBER>` with the form content prefilled (needs only name + message). Set `WA_NUMBER` at the top of `main.js` (international format, digits only, e.g. `628123456789`).
+
+---
+
+## Cloudflare Turnstile (verified anti-spam)
+
+Turnstile's widget only produces a token; the token must be verified server-side. A tiny Cloudflare Worker (`worker/worker.js`) does that, then sends the email through the EmailJS REST API. The secret keys live only in the Worker.
+
+**Setup**
+1. Cloudflare Dashboard → **Turnstile → Add site** (domain = your site). Copy the **Site key** and **Secret key**.
+2. EmailJS → **Account → Security**: enable *Allow EmailJS API for non-browser applications*, then create a **Private key**.
+3. In `worker/`: edit `ALLOWED_ORIGIN` in `wrangler.toml`, then
+   ```bash
+   npx wrangler deploy
+   npx wrangler secret put TURNSTILE_SECRET      # + EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID,
+                                                 #   EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY
+   ```
+4. In `main.js` set `TURNSTILE_SITE_KEY` and `API_ENDPOINT` (the Worker URL).
+
+If `TURNSTILE_SITE_KEY` is still `YOUR_...` the widget is hidden and the form calls EmailJS directly (development mode only). The "Kirim via WhatsApp" button does not need Turnstile: the visitor must press Send in WhatsApp themselves.
+
+Cloudflare's official test keys for development: site key `1x00000000000000000000AA` (always passes), secret `1x0000000000000000000000000000000AA`.

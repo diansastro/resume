@@ -1,0 +1,14 @@
+name = "karsalabs-contact"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://diansastro.github.io/resume/"      # ← ganti dengan domain situsmu
+TO_EMAIL       = "infomaskoding@gmail.com"
+
+# Secrets (jalankan satu per satu, nilai diketik saat diminta):
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put EMAILJS_SERVICE_ID
+#   npx wrangler secret put EMAILJS_TEMPLATE_ID
+#   npx wrangler secret put EMAILJS_PUBLIC_KEY
+#   npx wrangler secret put EMAILJS_PRIVATE_KEY

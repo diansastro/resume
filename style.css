@@ -639,6 +639,33 @@ nav {
 
 .form-err { font-size: 0.76rem; color: #e53e3e; min-height: 1em; }
 
+/* Honeypot (off-screen, bukan display:none agar bot tetap "melihatnya") */
+.hp-field {
+  position: absolute; left: -9999px; top: auto;
+  width: 1px; height: 1px; overflow: hidden;
+}
+
+/* Cloudflare Turnstile */
+.turnstile-wrap { margin: 4px 0 14px; min-height: 65px; }
+.turnstile-wrap iframe { max-width: 100%; }
+
+/* Action row: Submit + WhatsApp */
+.form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.form-actions .btn-submit { flex: 1 1 220px; width: auto; margin-top: 0; }
+
+/* WhatsApp button */
+.btn-wa {
+  flex: 1 1 200px; padding: 15px 18px; border-radius: 50px; border: none; cursor: pointer;
+  font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 700;
+  background: var(--bg); color: #1fa855;
+  box-shadow: var(--neu-raised-sm);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.btn-wa:hover { transform: translateY(-2px); box-shadow: var(--neu-raised); }
+.btn-wa:active { box-shadow: var(--neu-inset); transform: none; }
+.btn-wa:focus-visible { outline: 2px solid #1fa855; outline-offset: 2px; }
+
 /* Submit button */
 .btn-submit {
   width: 100%; padding: 15px; border-radius: 50px; border: none; cursor: pointer;

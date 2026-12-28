@@ -17,6 +17,25 @@ const EMAILJS_PUBLIC_KEY  = 'Ub7Je0PUzpPM_4PwB';   // ← ganti
 const EMAILJS_SERVICE_ID  = 'service_ylgc3vp';   // ← ganti
 const EMAILJS_TEMPLATE_ID = 'template_a6wy0jq';  // ← ganti
 
+/* Nomor WhatsApp tujuan — format internasional tanpa "+" / spasi / strip */
+const WA_NUMBER = '6282346578773';                 // ← ganti dengan nomor asli
+
+/* ══════════════════════════════════════════════════════════
+   CLOUDFLARE TURNSTILE
+   ─────────────────────────────────────────────────────────
+   1. Cloudflare Dashboard → Turnstile → Add site → salin SITE KEY
+      (secret key JANGAN ditaruh di sini — taruh di Worker, lihat worker/)
+   2. Deploy worker/worker.js ke Cloudflare Workers, salin URL-nya
+   3. Isi dua konstanta di bawah. Jika TURNSTILE_SITE_KEY masih
+      "YOUR_..." widget disembunyikan (mode development).
+   ══════════════════════════════════════════════════════════ */
+const TURNSTILE_SITE_KEY = '0x4AAAAAAHFtPwOeg5AH_ZIO';           // ← ganti
+const API_ENDPOINT       = '';  // ← URL Worker, mis. 'https://karsalabs-contact.NAMA.workers.dev'
+
+/* Anti-spam */
+const MIN_FILL_MS = 3000;     // form diisi < 3 detik = kemungkinan bot
+const COOLDOWN_MS = 30000;    // jeda minimal antar pengiriman
+
 /* ══════════════════════════════════════════════════════════
    TRANSLATIONS
    ══════════════════════════════════════════════════════════ */
@@ -105,6 +124,14 @@ const translations = {
     'contact.form.email': 'Email Anda', 'contact.form.whatsapp': 'Nomor WhatsApp',
     'contact.form.message': 'Ceritakan kebutuhan Anda...',
     'contact.form.submit': 'Kirim & Mulai Konsultasi',
+    'contact.form.errCaptcha': 'Mohon selesaikan verifikasi keamanan.',
+    'contact.form.waBtn': 'Kirim via WhatsApp',
+    'contact.form.waGreeting': 'Halo KarsaLabs, saya ingin konsultasi.',
+    'contact.form.waName': 'Nama',
+    'contact.form.waCompany': 'Perusahaan',
+    'contact.form.waService': 'Layanan',
+    'contact.form.waMessage': 'Pesan',
+    'contact.form.errWait': 'Mohon tunggu sebentar sebelum mengirim lagi.',
     'contact.form.successMsg': 'Pesan berhasil dikirim! Kami akan menghubungi Anda segera.',
     'contact.form.errorMsg': 'Gagal mengirim pesan. Silakan coba lagi atau hubungi kami langsung.',
     'contact.form.errName': 'Nama wajib diisi.',
@@ -203,6 +230,14 @@ const translations = {
     'contact.form.email': 'Your Email', 'contact.form.whatsapp': 'WhatsApp Number',
     'contact.form.message': 'Tell us about your needs...',
     'contact.form.submit': 'Send & Start Consultation',
+    'contact.form.errCaptcha': 'Please complete the security check.',
+    'contact.form.waBtn': 'Send via WhatsApp',
+    'contact.form.waGreeting': 'Hello KarsaLabs, I would like a consultation.',
+    'contact.form.waName': 'Name',
+    'contact.form.waCompany': 'Company',
+    'contact.form.waService': 'Service',
+    'contact.form.waMessage': 'Message',
+    'contact.form.errWait': 'Please wait a moment before sending again.',
     'contact.form.successMsg': 'Message sent successfully! We will contact you shortly.',
     'contact.form.errorMsg': 'Failed to send message. Please try again or contact us directly.',
     'contact.form.errName': 'Name is required.',
@@ -361,7 +396,7 @@ window.addEventListener('scroll', () => {
 /* ══════════════════════════════════════════════════════════
    CONTACT FORM — EmailJS
    ══════════════════════════════════════════════════════════ */
-function validateForm() {
+function validateForm({ requireEmail = true } = {}) {
   const lang  = currentLang;
   const dict  = translations[lang];
   let   valid = true;
@@ -382,7 +417,7 @@ function validateForm() {
     valid = false;
   }
   const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRx.test(email.value.trim())) {
+  if (requireEmail && !emailRx.test(email.value.trim())) {
     document.getElementById('err-email').textContent = dict['contact.form.errEmail'];
     email.classList.add('input-error');
     valid = false;
@@ -395,10 +430,64 @@ function validateForm() {
   return valid;
 }
 
+/* ── Turnstile state ───────────────────────────────────── */
+const TURNSTILE_ENABLED = !!TURNSTILE_SITE_KEY && !TURNSTILE_SITE_KEY.startsWith('YOUR_');
+let turnstileId    = null;
+let turnstileToken = '';
+
+/* Dipanggil otomatis oleh api.js (?onload=onTurnstileLoad) */
+window.onTurnstileLoad = function () {
+  if (!TURNSTILE_ENABLED || !window.turnstile) return;
+  document.getElementById('turnstileWrap').style.display = 'block';
+  turnstileId = window.turnstile.render('#cf-turnstile', {
+    sitekey: TURNSTILE_SITE_KEY,
+    size: 'flexible',
+    theme: 'light',
+    callback:           t  => { turnstileToken = t; document.getElementById('err-captcha').textContent = ''; },
+    'expired-callback': () => { turnstileToken = ''; },
+    'error-callback':   () => { turnstileToken = ''; },
+  });
+};
+
+function resetTurnstile() {
+  turnstileToken = '';
+  if (TURNSTILE_ENABLED && window.turnstile && turnstileId !== null) window.turnstile.reset(turnstileId);
+}
+
+const formLoadedAt = Date.now();
+let   lastSentAt   = 0;
+
+/* Honeypot + time-trap + cooldown. true = lolos (manusia) */
+function passesSpamCheck() {
+  const trap = document.getElementById('f-website');
+  if (trap && trap.value.trim() !== '') return false;      // honeypot terisi → bot
+  if (Date.now() - formLoadedAt < MIN_FILL_MS) return false; // terlalu cepat → bot
+  return true;
+}
+
 async function handleSubmit(e) {
   e.preventDefault();
 
   if (!validateForm()) return;
+
+  /* Bot: pura-pura sukses supaya tidak tahu terdeteksi, tapi TIDAK mengirim apa pun */
+  if (!passesSpamCheck()) {
+    document.getElementById('successMsg').style.display = 'flex';
+    document.getElementById('contactForm').reset();
+    return;
+  }
+
+  /* Cooldown antar pengiriman */
+  if (Date.now() - lastSentAt < COOLDOWN_MS) {
+    document.getElementById('err-message').textContent = translations[currentLang]['contact.form.errWait'];
+    return;
+  }
+
+  /* Turnstile wajib lolos sebelum mengirim */
+  if (TURNSTILE_ENABLED && !turnstileToken) {
+    document.getElementById('err-captcha').textContent = translations[currentLang]['contact.form.errCaptcha'];
+    return;
+  }
 
   const btn       = document.getElementById('submitBtn');
   const label     = btn.querySelector('.btn-label');
@@ -428,17 +517,58 @@ async function handleSubmit(e) {
   };
 
   try {
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+    if (API_ENDPOINT) {
+      /* Aman: token Turnstile diverifikasi di Worker sebelum email dikirim */
+      const res = await fetch(API_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: turnstileToken, params: templateParams }),
+      });
+      if (!res.ok) throw new Error('Worker responded ' + res.status);
+    } else {
+      /* Mode langsung ke EmailJS (tanpa verifikasi server — hanya untuk development) */
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
+    }
+    lastSentAt = Date.now();
     successEl.style.display = 'flex';
     document.getElementById('contactForm').reset();
   } catch (err) {
     console.error('EmailJS error:', err);
     errorEl.style.display = 'flex';
   } finally {
+    resetTurnstile();   /* token Turnstile hanya berlaku sekali */
     btn.disabled = false;
     label.style.display  = 'inline';
     spinner.style.display = 'none';
   }
+}
+
+/* ══════════════════════════════════════════════════════════
+   WHATSAPP FALLBACK — buka chat WhatsApp dengan pesan terisi
+   ══════════════════════════════════════════════════════════ */
+function sendWhatsApp() {
+  /* WA tidak butuh email, cukup nama + pesan */
+  if (!validateForm({ requireEmail: false })) return;
+  if (!passesSpamCheck()) return;
+
+  const d   = translations[currentLang];
+  const val = id => document.getElementById(id).value.trim();
+  const serviceSel = document.getElementById('f-service');
+  const service    = serviceSel.value ? serviceSel.options[serviceSel.selectedIndex].text : '';
+
+  const lines = [
+    d['contact.form.waGreeting'],
+    '',
+    `${d['contact.form.waName']}: ${val('f-name')}`,
+    val('f-company') ? `${d['contact.form.waCompany']}: ${val('f-company')}` : null,
+    service          ? `${d['contact.form.waService']}: ${service}`          : null,
+    '',
+    `${d['contact.form.waMessage']}:`,
+    val('f-message'),
+  ].filter(l => l !== null);
+
+  const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /* ══════════════════════════════════════════════════════════
