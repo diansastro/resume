@@ -647,7 +647,8 @@ nav {
 
 /* Cloudflare Turnstile */
 .turnstile-wrap { margin: 4px 0 14px; min-height: 65px; }
-.turnstile-wrap iframe { max-width: 100%; }
+.turnstile-wrap.is-compact { min-height: 140px; }   /* layar sempit: widget compact 150x140 */
+#cf-turnstile { line-height: 0; }                   /* cegah celah/clip di bawah iframe */
 
 /* Action row: Submit + WhatsApp */
 .form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }

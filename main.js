@@ -13,9 +13,9 @@
       {{service}}, {{message}}, {{reply_to}}
    4. Isi PUBLIC_KEY, SERVICE_ID, TEMPLATE_ID di bawah ini
    ══════════════════════════════════════════════════════════ */
-const EMAILJS_PUBLIC_KEY  = 'Ub7Je0PUzpPM_4PwB';   // ← ganti
-const EMAILJS_SERVICE_ID  = 'service_ylgc3vp';   // ← ganti
-const EMAILJS_TEMPLATE_ID = 'template_a6wy0jq';  // ← ganti
+const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // ← ganti
+const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // ← ganti
+const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // ← ganti
 
 /* Nomor WhatsApp tujuan — format internasional tanpa "+" / spasi / strip */
 const WA_NUMBER = '6282346578773';                 // ← ganti dengan nomor asli
@@ -30,7 +30,7 @@ const WA_NUMBER = '6282346578773';                 // ← ganti dengan nomor asl
       "YOUR_..." widget disembunyikan (mode development).
    ══════════════════════════════════════════════════════════ */
 const TURNSTILE_SITE_KEY = '0x4AAAAAAHFtPwOeg5AH_ZIO';           // ← ganti
-const API_ENDPOINT       = 'https://diansastro.workers.dev/';  // ← URL Worker, mis. 'https://karsalabs-contact.NAMA.workers.dev'
+const API_ENDPOINT       = 'https://diansastro.workers.dev';  // ← URL Worker, mis. 'https://karsalabs-contact.NAMA.workers.dev'
 
 /* Anti-spam */
 const MIN_FILL_MS = 3000;     // form diisi < 3 detik = kemungkinan bot
@@ -435,19 +435,41 @@ const TURNSTILE_ENABLED = !!TURNSTILE_SITE_KEY && !TURNSTILE_SITE_KEY.startsWith
 let turnstileId    = null;
 let turnstileToken = '';
 
-/* Dipanggil otomatis oleh api.js (?onload=onTurnstileLoad) */
-window.onTurnstileLoad = function () {
-  if (!TURNSTILE_ENABLED || !window.turnstile) return;
-  document.getElementById('turnstileWrap').style.display = 'block';
-  turnstileId = window.turnstile.render('#cf-turnstile', {
-    sitekey: TURNSTILE_SITE_KEY,
-    size: 'flexible',
-    theme: 'light',
-    callback:           t  => { turnstileToken = t; document.getElementById('err-captcha').textContent = ''; },
-    'expired-callback': () => { turnstileToken = ''; },
-    'error-callback':   () => { turnstileToken = ''; },
+let turnstileStarted = false;
+
+/* Render setelah kontainer terlihat & ukurannya terukur.
+   normal = 300x65 (tetap), compact = 150x140 untuk kontainer < 300px.
+   (mode "flexible" dihindari: sering salah ukur / terpotong di layar kecil) */
+function renderTurnstile() {
+  if (turnstileStarted || !TURNSTILE_ENABLED || !window.turnstile) return;
+  const wrap = document.getElementById('turnstileWrap');
+  if (!wrap) return;
+  turnstileStarted = true;
+
+  wrap.style.display = 'block';
+  const compact = wrap.clientWidth > 0 && wrap.clientWidth < 300;   // clientWidth memaksa layout
+  wrap.classList.toggle('is-compact', compact);
+
+  requestAnimationFrame(() => {
+    turnstileId = window.turnstile.render('#cf-turnstile', {
+      sitekey: TURNSTILE_SITE_KEY,
+      size:  compact ? 'compact' : 'normal',
+      theme: 'light',
+      callback:           t  => { turnstileToken = t; document.getElementById('err-captcha').textContent = ''; },
+      'expired-callback': () => { turnstileToken = ''; },
+      'error-callback':   () => { turnstileToken = ''; },
+    });
   });
+}
+
+/* Dipanggil api.js (?onload=onTurnstileLoad); menimpa stub di <head> */
+window.onTurnstileLoad = function () {
+  if (document.readyState !== 'loading') renderTurnstile();
 };
+/* api.js bisa selesai lebih dulu / lebih lambat dari DOM → tangani dua-duanya */
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.turnstile || window.__tsApiReady) renderTurnstile();
+});
 
 function resetTurnstile() {
   turnstileToken = '';
